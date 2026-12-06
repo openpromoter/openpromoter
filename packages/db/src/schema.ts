@@ -388,6 +388,8 @@ export const program = pgTable(
     name: text("name").notNull(),
     slug: text("slug").notNull().unique(),
     websiteUrl: text("website_url").notNull(),
+    /** The website host the owner proved they control (DNS TXT or a meta tag). Cloud keeps the public pages private until it matches. */
+    siteVerifiedHost: text("site_verified_host"),
     currency: text("currency").notNull().default("usd"),
     commissionType: text("commission_type").$type<CommissionType>().notNull().default("percent"),
     /** Percent as basis points (3000 = 30%) or fixed amount in minor units. */

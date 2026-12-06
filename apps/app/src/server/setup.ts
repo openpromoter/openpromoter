@@ -1,12 +1,14 @@
 import { billingPrice, member, partnerGroup, program, user, workspace } from "@openpromoter/db";
 import { and, asc, eq } from "drizzle-orm";
 import { createCode, createId, slugify } from "@/lib/id";
+import { programSite, siteHost } from "@/lib/site";
 import { RESERVED_SUBDOMAINS } from "@/lib/subdomain";
 import { fetchSite } from "./ai/brand";
 import { designProgram, type ProgramDesign } from "./ai/designer";
 import { type Actor, audit } from "./audit";
 import { db } from "./db";
 import { enqueue } from "./jobs";
+import { verifiedInWorkspace } from "./site-verify";
 
 async function uniqueSlug(table: typeof program | typeof workspace, base: string) {
   let slug = slugify(base).slice(0, 48).replace(/-+$/, "") || "program";
@@ -52,7 +54,10 @@ export async function createProgramFromUrl(
         "This server only lets its owner create programs. Ask them to invite you to their team.",
       );
   }
-  const site = await fetchSite(websiteUrl);
+  const site = await fetchSite(programSite(websiteUrl));
+  // checked again after redirects: a site that forwards to a big brand is that brand
+  const url = programSite(site.url);
+  const host = siteHost(url);
   const name = opts.name?.trim() || site.name;
   let wsId = opts.workspaceId;
   if (!wsId) {
@@ -73,7 +78,9 @@ export async function createProgramFromUrl(
       workspaceId: wsId,
       name,
       slug: await uniqueSlug(program, name),
-      websiteUrl: site.url,
+      websiteUrl: url,
+      // a second program for a site this workspace already proved needs no new proof
+      siteVerifiedHost: (await verifiedInWorkspace(wsId, host)) ? host : null,
       brand: {
         color: site.color,
         logoUrl: site.logoUrl,
@@ -99,7 +106,7 @@ export async function createProgramFromUrl(
     { type: "user", id: userId },
     "program.create",
     { type: "program", id: p!.id },
-    { websiteUrl: site.url },
+    { websiteUrl: url },
   );
   await enqueue("content.generate", { programId: p!.id });
   return p!;

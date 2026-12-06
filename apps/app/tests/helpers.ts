@@ -17,6 +17,7 @@ export async function fixture(overrides: Partial<typeof program.$inferInsert> = 
       name: "Acme",
       slug: `acme-${createCode(6)}`,
       websiteUrl: "https://acme.test",
+      siteVerifiedHost: "acme.test",
       brand: { color: "#0B7A60" },
       autoApprove: {
         enabled: true,

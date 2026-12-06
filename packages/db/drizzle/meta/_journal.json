@@ -211,6 +211,13 @@
       "when": 1796559754157,
       "tag": "0029_partner_payout_details",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796560951127,
+      "tag": "0030_program_site_verified",
+      "breakpoints": true
     }
   ]
 }

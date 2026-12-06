@@ -15,6 +15,7 @@ import { runAutopilot } from "./ai/autopilot";
 import { generateContentKit } from "./ai/content";
 import { delta, overview, previous, topPartners } from "./analytics";
 import { SYSTEM } from "./audit";
+import { warnUsage } from "./billing-plans";
 import { evaluateBounties, evaluateTiers, settleEndedCampaigns } from "./campaigns";
 import { db } from "./db";
 import { demoOn } from "./demo";
@@ -334,6 +335,8 @@ const SCHEDULE: { key: string; every: number; run: () => Promise<unknown> }[] = 
     },
   },
   { key: "mature", every: 15 * 60_000, run: () => matureCommissions() },
+  // Cloud: the 80% and 100% plan limit emails, at most one of each per workspace and month
+  { key: "plan.usage", every: 3_600_000, run: () => warnUsage() },
   // ECB reference rates for the founder's reports (sales paid in another currency); weekdays ~16:00 CET
   { key: "fx.refresh", every: 6 * 3_600_000, run: () => refreshRates() },
   { key: "payouts.reconcile", every: 10 * 60_000, run: () => reconcilePayouts() },

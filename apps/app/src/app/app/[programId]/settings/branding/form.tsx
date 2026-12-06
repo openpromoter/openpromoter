@@ -13,6 +13,7 @@ import {
   setDomainAction,
   updateBrandingAction,
   verifyDomainAction,
+  verifySiteAction,
 } from "../../settings-actions";
 
 export function BrandingForm({
@@ -31,12 +32,15 @@ export function BrandingForm({
   categories,
   isPublic,
   networkUrl,
+  site,
 }: {
   programId: string;
   canWrite: boolean;
   brand: { color: string; logoUrl: string; headline: string; description: string };
   name: string;
   publicUrl: string;
+  /** Cloud only: proving the program's website opens its public pages */
+  site: { host: string; verified: boolean; tag: string; token: string } | null;
   /** acme.openpromoter.com when free subdomains are on */
   freeAddress: string | null;
   domain: string | null;
@@ -53,6 +57,44 @@ export function BrandingForm({
   const { pending, run } = useAction();
   return (
     <>
+      {site ? (
+        <SettingsCard
+          title="Your website"
+          description={
+            site.verified
+              ? `You proved you own ${site.host}. Your program page is public.`
+              : `Prove you own ${site.host} and your program page goes public. Until then only your team can see it. Add one of these and check.`
+          }
+        >
+          {site.verified ? (
+            <Badge tone="success" icon={CheckCircle2} className="self-start">
+              Verified
+            </Badge>
+          ) : (
+            <div className="flex flex-col gap-3 rounded-md border border-border p-4 text-[13px]">
+              <p className="font-medium text-fg">A DNS record</p>
+              <div className="grid grid-cols-[80px_1fr] items-center gap-2">
+                <span className="text-muted">Type</span>
+                <span className="font-mono">TXT</span>
+                <span className="text-muted">Name</span>
+                <CopyField value={site.host} />
+                <span className="text-muted">Value</span>
+                <CopyField value={`${site.tag}=${site.token}`} />
+              </div>
+              <p className="mt-1 font-medium text-fg">Or a tag in your home page&apos;s head</p>
+              <CopyField value={`<meta name="${site.tag}" content="${site.token}">`} />
+              <Button
+                className="self-start"
+                loading={pending}
+                disabled={!canWrite}
+                onClick={() => run(() => verifySiteAction(programId))}
+              >
+                Check now
+              </Button>
+            </div>
+          )}
+        </SettingsCard>
+      ) : null}
       <SettingsCard
         title="Partner portal branding"
         description="Your logo and color on the program page, application form and partner portal. Pulled from your website; adjust if needed."

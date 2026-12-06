@@ -184,9 +184,13 @@ export async function seed({
     });
 
   const wsId = createId("ws");
-  await d
-    .insert(workspace)
-    .values({ id: wsId, name: "Acme Analytics", slug: `acme-${Date.now().toString(36)}` });
+  await d.insert(workspace).values({
+    id: wsId,
+    name: "Acme Analytics",
+    slug: `acme-${Date.now().toString(36)}`,
+    // reviewers see the dashboard, not the upgrade screen the sample revenue would bring on Free
+    ...(reviewer ? { plan: "scale" } : {}),
+  });
   await d.insert(member).values({ workspaceId: wsId, userId, role: "owner" });
 
   const programId = createId("prg");
@@ -199,6 +203,7 @@ export async function seed({
       name: "Acme Analytics",
       slug,
       websiteUrl: "https://acme-analytics.example",
+      siteVerifiedHost: "acme-analytics.example",
       commissionType: "percent",
       commissionValue: 3000,
       commissionDuration: "months",

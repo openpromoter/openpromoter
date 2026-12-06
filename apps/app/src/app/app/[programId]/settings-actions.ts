@@ -25,6 +25,7 @@ import { createId } from "@/lib/id";
 import { minorFactor, percentBp, toMinor } from "@/lib/money";
 import { priceLabel } from "@/lib/program-labels";
 import { API_SCOPES } from "@/lib/scopes";
+import { programSite, siteHost } from "@/lib/site";
 import { subdomainRoot } from "@/lib/subdomain";
 import { HTTP_URL } from "@/lib/url";
 import { can, membership } from "@/server/access";
@@ -49,6 +50,7 @@ import { enqueue } from "@/server/jobs";
 import { assertFounderVerified } from "@/server/partners";
 import { limit } from "@/server/ratelimit";
 import { createProgramFromUrl } from "@/server/setup";
+import { findSiteProof, verifiedInWorkspace } from "@/server/site-verify";
 import { connectStripeKey, importStripe, setWebhookSecret } from "@/server/stripe-service";
 
 const rv = (programId: string, p = "/settings") => revalidatePath(`/app/${programId}${p}`, "layout");
@@ -93,6 +95,8 @@ export async function updateProgramAction(programId: string, input: Record<strin
     const ctx = await actionCtx(programId, "program.write");
     const v = programSchema.parse(input);
     const cur = v.currency.toLowerCase();
+    const site = programSite(v.websiteUrl);
+    const host = siteHost(site);
     if (v.commissionType === "percent") {
       percentBp(v.commissionValue);
       if (v.commissionAfterValue) percentBp(v.commissionAfterValue);
@@ -112,7 +116,12 @@ export async function updateProgramAction(programId: string, input: Record<strin
       .update(program)
       .set({
         name: v.name,
-        websiteUrl: v.websiteUrl,
+        websiteUrl: site,
+        // a new website needs its own proof, unless this workspace already proved it
+        siteVerifiedHost:
+          host === ctx.program.siteVerifiedHost || (await verifiedInWorkspace(ctx.program.workspaceId, host))
+            ? host
+            : null,
         currency: cur,
         commissionType: v.commissionType,
         commissionValue:
@@ -467,6 +476,27 @@ export async function verifyDomainAction(programId: string) {
     rv(programId);
     return true;
   }, "Domain verified");
+}
+
+/** Cloud: proves the owner controls the program's website, which opens its public pages. */
+export async function verifySiteAction(programId: string) {
+  return safe(async () => {
+    const ctx = await actionCtx(programId, "program.write");
+    const host = siteHost(ctx.program.websiteUrl);
+    if (!host) throw new Error("Set your website in Program settings first");
+    if (!(await findSiteProof(ctx.program)))
+      throw new Error(`We couldn't find the record or the tag on ${host} yet. DNS can take a few minutes.`);
+    await db().update(program).set({ siteVerifiedHost: host }).where(eq(program.id, programId));
+    await audit(
+      ctx.program.workspaceId,
+      ctx.actor,
+      "program.site_verified",
+      { type: "program", id: programId },
+      { host },
+    );
+    rv(programId);
+    return true;
+  }, "Website verified. Your program page is public now.");
 }
 
 /* ------------------------------------------------------------------ integrations */

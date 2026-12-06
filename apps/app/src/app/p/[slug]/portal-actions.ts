@@ -25,6 +25,7 @@ import { applyToProgram, createLink } from "@/server/partners";
 import { programBase } from "@/server/program-base";
 import { clientIp, limit } from "@/server/ratelimit";
 import { programUrl } from "@/server/ref-link";
+import { siteVerified } from "@/server/site-verify";
 import { partnerOnboardingLink } from "@/server/stripe-service";
 
 export async function applyAction(slug: string, input: Record<string, string>) {
@@ -37,7 +38,7 @@ export async function applyAction(slug: string, input: Record<string, string>) {
     if (captchaFor(h) && !(await verifyCaptcha(input["cf-turnstile-response"], ip === "unknown" ? null : ip)))
       throw new Error("Please complete the check above the button and try again.");
     const [p] = await db().select().from(program).where(eq(program.slug, slug));
-    if (!p) throw new Error("Program not found");
+    if (!p || !siteVerified(p)) throw new Error("Program not found");
     const base = z
       .object({
         name: z.string().min(1).max(120),
