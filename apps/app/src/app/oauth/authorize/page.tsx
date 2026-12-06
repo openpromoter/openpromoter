@@ -93,7 +93,7 @@ export default async function AuthorizePage({
         <input type="hidden" name="q" value={q} />
         <p className="rounded-[10px] border border-border p-3 text-[13px] leading-5 text-muted">
           When you allow, you&rsquo;ll go to <span className="font-medium text-fg">{host}</span>. Any app can
-          call itself {client.name}, so continue only if you started this from that app.
+          call itself {client.name}. Continue only if you started this from that app.
         </p>
         {error ? (
           <p role="alert" className="rounded-[10px] border border-border p-3 text-[13px] text-fg">

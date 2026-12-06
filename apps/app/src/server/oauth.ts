@@ -116,7 +116,9 @@ export function readClient(clientId: string | undefined | null): Client | null {
   if (!payload || !sig || !safeEqual(sig, hmacHex(secret(), payload).slice(0, 32))) return null;
   try {
     const c = JSON.parse(Buffer.from(payload, "base64url").toString()) as Client;
-    return typeof c.name === "string" && Array.isArray(c.redirectUris) ? c : null;
+    if (typeof c.name !== "string" || !Array.isArray(c.redirectUris)) return null;
+    // ids are stateless, so one signed before the name rule existed must pass it again here
+    return nameAllowed(c.name, c.redirectUris) ? c : null;
   } catch {
     return null;
   }

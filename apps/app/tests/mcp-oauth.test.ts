@@ -6,6 +6,7 @@ import { GET as resourceMeta } from "@/app/.well-known/oauth-protected-resource/
 import { POST as register } from "@/app/api/oauth/register/route";
 import { POST as token } from "@/app/api/oauth/token/route";
 import { POST as mcp } from "@/app/mcp/route";
+import { hmacHex } from "@/lib/crypto";
 import { db } from "@/server/db";
 import { issueCode, readClient, registerClient } from "@/server/oauth";
 import { fixture } from "./helpers";
@@ -86,6 +87,17 @@ describe("remote MCP with OAuth", () => {
       ),
     );
     expect(bad.status).toBe(400);
+  });
+
+  it("refuses a validly signed client id that borrows a known app's name", () => {
+    const sign = (c: { name: string; redirectUris: string[] }) => {
+      const payload = Buffer.from(JSON.stringify(c)).toString("base64url");
+      return `${payload}.${hmacHex(`${process.env.BETTER_AUTH_SECRET ?? process.env.ENCRYPTION_KEY}:oauth-client`, payload).slice(0, 32)}`;
+    };
+    // as if registered before the name rule: the signature is real, the name is not theirs
+    expect(readClient(sign({ name: "Claude", redirectUris: ["https://evil.test/cb"] }))).toBeNull();
+    expect(readClient(sign({ name: "Claude", redirectUris: ["https://claude.ai/cb"] }))?.name).toBe("Claude");
+    expect(readClient(sign({ name: "Helper", redirectUris: ["https://evil.test/cb"] }))?.name).toBe("Helper");
   });
 
   it("a code is single use and needs the PKCE verifier", async () => {
