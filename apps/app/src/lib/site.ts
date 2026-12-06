@@ -38,16 +38,18 @@ export function siteHost(url: string): string | null {
 /** A founder's typed website, checked: a real public domain over http(s) that no big brand owns. */
 export function programSite(raw: string): string {
   const s = raw.trim();
+  const full = /^https?:\/\//i.test(s) ? s : `https://${s}`;
   let u: URL | null = null;
   try {
-    u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+    u = new URL(full);
   } catch {}
   const host = u?.hostname.toLowerCase() ?? "";
   // local test runs use the app itself as the founder's site
   const local = process.env.NODE_ENV !== "production" && (host === "localhost" || host === "127.0.0.1");
-  if (u && local) return u.href;
+  if (u && local) return full;
   if (!u || !/^https?:$/.test(u.protocol) || u.username || u.password || !HOST.test(host))
     throw new Error("Enter your website's address, like yourapp.com");
-  if (brandOf(host)) throw new Error(`Use your own website. ${host} belongs to another company.`);
-  return u.href;
+  if (brandOf(host))
+    throw new Error(`Use your own website. ${host.replace(/^www\./, "")} belongs to another company.`);
+  return full; // as typed: checked, never rewritten
 }

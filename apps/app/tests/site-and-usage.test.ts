@@ -7,6 +7,7 @@ import { subdomainable } from "@/lib/subdomain";
 import { usageLevel, warnUsage } from "@/server/billing-plans";
 import { db } from "@/server/db";
 import { env } from "@/server/env";
+import { applyToProgram } from "@/server/partners";
 import { siteVerified } from "@/server/site-verify";
 import { addPartner, fixture } from "./helpers";
 
@@ -52,6 +53,15 @@ describe("program websites", () => {
     expect(siteVerified(p)).toBe(false);
     expect(siteVerified({ ...p, siteVerifiedHost: "acme.com" })).toBe(true);
     expect(siteVerified({ ...p, siteVerifiedHost: "other.com" })).toBe(false);
+  });
+});
+
+describe("unverified programs", () => {
+  it("take no partners and send no invites on Cloud", async () => {
+    const f = await fixture({ siteVerifiedHost: null });
+    await expect(
+      applyToProgram(f.program, { email: "x@partner.test", name: "X", source: "invite" }, true),
+    ).rejects.toThrow(/Verify your website/);
   });
 });
 
