@@ -91,6 +91,8 @@ export function normalizeDodo(body: Json, livemode = true): ParsedWebhook {
           email: customer.email ?? null,
           subscriptionId,
           amount,
+          // partial refunds include tax, so they're set against what was paid with tax
+          charged: Number(d.total_amount),
           currency: String(d.currency ?? "usd").toLowerCase(),
           base:
             settlementCurrency && settled > 0
@@ -127,7 +129,7 @@ export function normalizeDodo(body: Json, livemode = true): ParsedWebhook {
           type: "refund",
           chargeId: d.payment_id,
           refundKey: `${d.payment_id}:${d.refund_id}`,
-          // includes tax; set against the booked pre-tax sale, so a taxed partial refund reverses a little more
+          // includes tax, like the charged amount booked with the sale it's set against
           refunded: Number(d.amount),
           charged: 0,
           incremental: true,

@@ -538,9 +538,9 @@ async function handlePayment(
       sourceKey: `${provider}:${ev.paymentId}`,
       test,
       // a fixed commission is booked in the program's currency, so the sale is too (converted); the
-      // customer's own charge is kept for the refund ratio
+      // customer's own charge (with tax, where refunds include it) is kept for the refund ratio
       saleAmount: fixedOther ? inProgram : ev.amount,
-      chargedAmount: fixedOther ? ev.amount : null,
+      chargedAmount: ev.charged ?? (fixedOther ? ev.amount : null),
       amount: result.amount,
       currency: fixedOther ? prog.currency : ev.currency,
       fxRate: fixedOther ? 1 : rate,

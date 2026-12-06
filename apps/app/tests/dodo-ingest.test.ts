@@ -77,13 +77,26 @@ describe("Dodo Payments end to end", () => {
 
     await send(s.ws.id, {
       type: "refund.succeeded",
-      data: { refund_id: "rfd_1", payment_id: "pay_d1", amount: 2500, is_partial: true },
+      data: { refund_id: "rfd_1", payment_id: "pay_d1", amount: 2950, is_partial: true },
     });
-    const total = (await db().select().from(commission).where(eq(commission.partnerId, s.partner.id))).reduce(
-      (a, c) => a + c.amount,
-      0,
-    );
-    expect(total).toBe(2250);
+    const total = async () =>
+      (await db().select().from(commission).where(eq(commission.partnerId, s.partner.id))).reduce(
+        (a, c) => a + c.amount,
+        0,
+      );
+    // $29.50 is 25% of the $118.00 paid with tax, so 25% of the $30.00 commission goes (issue #6)
+    expect(await total()).toBe(2250);
+    // a retry books nothing, and a second partial refund adds up from what's left
+    await send(s.ws.id, {
+      type: "refund.succeeded",
+      data: { refund_id: "rfd_1", payment_id: "pay_d1", amount: 2950, is_partial: true },
+    });
+    expect(await total()).toBe(2250);
+    await send(s.ws.id, {
+      type: "refund.succeeded",
+      data: { refund_id: "rfd_1b", payment_id: "pay_d1", amount: 2950, is_partial: true },
+    });
+    expect(await total()).toBe(1500);
 
     await send(s.ws.id, {
       type: "refund.succeeded",

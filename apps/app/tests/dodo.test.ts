@@ -90,6 +90,7 @@ describe("Dodo Payments webhooks", () => {
         email: "buyer@example.com",
         subscriptionId: "sub_1",
         amount: 2000,
+        charged: 2360,
         currency: "inr",
         base: { currency: "usd", amount: 2800 },
         productId: "pdt_1",

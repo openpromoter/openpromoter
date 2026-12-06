@@ -754,8 +754,9 @@ export const commission = pgTable(
      */
     fxRate: doublePrecision("fx_rate"),
     /**
-     * A fixed commission on a sale paid in another currency: what the customer was charged, in their own
-     * currency. The row itself is in the program's currency, so refunds take their ratio from this.
+     * What the customer was charged, in their own currency, when it differs from the sale: tax included
+     * (Dodo, whose partial refunds include tax), or a fixed commission on a sale in another currency (the
+     * row is then in the program's currency). Refunds take their ratio from this.
      */
     chargedAmount: integer("charged_amount"),
     status: text("status").$type<CommissionStatus>().notNull().default("pending"),
