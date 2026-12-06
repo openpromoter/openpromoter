@@ -204,6 +204,13 @@
       "when": 1795108019848,
       "tag": "0028_program_hold_browser_leads",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796559754157,
+      "tag": "0029_partner_payout_details",
+      "breakpoints": true
     }
   ]
 }

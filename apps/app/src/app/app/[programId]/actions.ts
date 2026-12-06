@@ -164,6 +164,7 @@ export async function anonymizePartnerAction(programId: string, partnerId: strin
         website: null,
         paypalEmail: null,
         wiseEmail: null,
+        payoutDetailsEnc: null,
         taxIdEnc: null,
         taxLegalName: null,
         taxAddress: null,

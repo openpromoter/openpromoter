@@ -510,6 +510,8 @@ export const partner = pgTable(
     emailCommissions: boolean("email_commissions").notNull().default(true),
     emailMessages: boolean("email_messages").notNull().default(true),
     wiseEmail: text("wise_email"),
+    /** Encrypted note for a founder who pays by hand: a PayPal email, bank details or a UPI ID. */
+    payoutDetailsEnc: text("payout_details_enc"),
     stripeAccountId: text("stripe_account_id"),
     stripePayoutsEnabled: boolean("stripe_payouts_enabled").notNull().default(false),
     taxFormType: text("tax_form_type").$type<"w9" | "w8ben" | "w8bene" | "none">(),
