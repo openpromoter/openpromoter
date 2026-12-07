@@ -217,7 +217,7 @@ Any other billing system can report payments through `POST /api/v1/conversions`.
 3. Paste the endpoint's signing secret (`whsec_...`) into OpenPromoter and save. Dodo's test mode has its own endpoints and secrets, so for a test mode endpoint turn on Sandbox before saving.
 4. Pass the click ID to checkout so the sale finds its partner. With a checkout session, set `metadata: { op_click: window.openpromoter.clickId }`. With a payment link, add `?metadata_op_click=<clickId>`. A partner's coupon code also attributes the sale.
 
-Commissions are calculated on the amount before tax. A full refund reverses the whole commission. Partial refund amounts from Dodo include tax, so a partial refund on a taxed sale reverses slightly more than its pre-tax share. Dodo sends no customer webhook, so a referral starts at the first payment.
+Commissions are calculated on the amount before tax. A full refund reverses the whole commission. A partial refund reverses the share of the commission that matches its share of what the customer paid, tax included. Dodo sends no customer webhook, so a referral starts at the first payment.
 
 ## For developers and AI agents
 
