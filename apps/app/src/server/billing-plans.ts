@@ -81,6 +81,25 @@ export async function planStatus(workspaceId: string) {
   };
 }
 
+/** Metadata keys the attribution reader already knows (op_click, op_visitor); copied onto every invoice. */
+const refMeta = (r: { click?: string; visitor?: string }) => ({
+  ...(r.click ? { op_click: r.click } : {}),
+  ...(r.visitor ? { op_visitor: r.visitor } : {}),
+});
+
+/** Reads the op_ref cookie op.js writes on .openpromoter.com. Only well-formed ids pass into Stripe metadata. */
+export function referralFromCookie(raw: string | undefined) {
+  try {
+    const v = JSON.parse(decodeURIComponent(raw ?? "")) as { c?: unknown; v?: unknown };
+    return {
+      click: typeof v.c === "string" && /^clk_[\w-]{4,64}$/.test(v.c) ? v.c : undefined,
+      visitor: typeof v.v === "string" && /^vis_[\w-]{4,64}$/.test(v.v) ? v.v : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
 export async function checkoutUrl(
   workspaceId: string,
   planId: PlanId,
@@ -89,6 +108,8 @@ export async function checkoutUrl(
   /** the visitor is outside India (Cloudflare): no location question, billed abroad */
   outside = false,
   interval: BillingInterval = "month",
+  /** The partner click behind this signup (op_ref cookie), so our own program is paid on the plan. */
+  referral: { click?: string; visitor?: string } = {},
 ) {
   if (!env.PLATFORM_STRIPE_SECRET_KEY)
     throw new Error("Billing isn't configured (PLATFORM_STRIPE_SECRET_KEY)");
@@ -145,7 +166,7 @@ export async function checkoutUrl(
     },
     // no trial: the Free plan already has every feature, so a paid plan is charged the day it is chosen
     subscription_data: {
-      metadata: { workspace_id: workspaceId, plan: planId },
+      metadata: { workspace_id: workspaceId, plan: planId, ...refMeta(referral) },
       ...(tax.length ? { default_tax_rates: tax } : {}),
     },
     success_url: `${env.APP_URL}${returnPath}?billing=success`,
