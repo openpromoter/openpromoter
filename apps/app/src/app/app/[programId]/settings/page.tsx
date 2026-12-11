@@ -58,6 +58,8 @@ export default async function ProgramSettings({ params }: { params: Promise<{ pr
           fraudHoldScore: String(p.fraudHoldScore),
           holdBrowserLeads: p.holdBrowserLeads ? "on" : "off",
           visibility: p.visibility,
+          // without it the box shows empty and the next save clears the saved address
+          replyTo: p.replyTo ?? "",
           doubleSidedPercent: String(p.doubleSided.percentOff),
           doubleSidedMonths: String(p.doubleSided.durationMonths),
           doubleSidedCoupon: p.doubleSided.stripeCouponId ?? "",
