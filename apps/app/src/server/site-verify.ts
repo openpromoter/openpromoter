@@ -8,7 +8,13 @@ import { db } from "./db";
 import { isHosted } from "./env";
 import { safeFetch } from "./safe-fetch";
 
-type SiteProgram = { id: string; workspaceId: string; websiteUrl: string; siteVerifiedHost: string | null };
+type SiteProgram = {
+  id: string;
+  workspaceId: string;
+  websiteUrl: string;
+  siteVerifiedHost: string | null;
+  hiddenAt?: Date | null;
+};
 
 export const SITE_TAG = "openpromoter-site-verification";
 
@@ -18,9 +24,9 @@ export function siteToken(programId: string) {
   return hmacHex(secret, `site:${programId}`).slice(0, 32);
 }
 
-/** Self-host trusts its owner. Cloud opens a program's public pages once its website is proven. */
+/** Self-host trusts its owner. Cloud opens a program's public pages once its website is proven, unless the admin hid them. */
 export const siteVerified = (p: SiteProgram) =>
-  !isHosted() || (!!p.siteVerifiedHost && p.siteVerifiedHost === siteHost(p.websiteUrl));
+  !isHosted() || (!p.hiddenAt && !!p.siteVerifiedHost && p.siteVerifiedHost === siteHost(p.websiteUrl));
 
 /** Another program in the same workspace already proved this host (a second program for the same product). */
 export async function verifiedInWorkspace(workspaceId: string, host: string | null) {

@@ -195,6 +195,8 @@ export async function adminWorkspaces(only?: string) {
         owner: o?.email ?? null,
         ownerName: o?.name ?? null,
         createdAt: w.createdAt,
+        suspendedAt: w.suspendedAt,
+        suspendedReason: w.suspendedReason,
         lastActive,
         plan,
         paying,

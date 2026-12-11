@@ -1,5 +1,5 @@
 import { PROGRAM_CATEGORIES, type ProgramCategory, partner, program } from "@openpromoter/db";
-import { and, desc, eq, inArray, isNotNull, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, type SQL } from "drizzle-orm";
 import { db } from "./db";
 import { isHosted } from "./env";
 import { applyToProgram } from "./partners";
@@ -14,7 +14,7 @@ const listed = () =>
   and(
     eq(program.listedInNetwork, true),
     eq(program.visibility, "public"),
-    isHosted() ? isNotNull(program.siteVerifiedHost) : undefined,
+    isHosted() ? and(isNotNull(program.siteVerifiedHost), isNull(program.hiddenAt)) : undefined,
   );
 
 export const isCategory = (c: unknown): c is ProgramCategory =>

@@ -7,6 +7,7 @@ import { formatMoney } from "@/lib/money";
 import { siteHost } from "@/lib/site";
 import { adminWorkspace, attention, BILLING_TONE, billingLabel, requireAdmin, STEPS } from "@/server/admin";
 import { programUrl } from "@/server/ref-link";
+import { HideButton, SuspendControl } from "./hold-buttons";
 import { VerifyButton } from "./verify-button";
 
 export const metadata: Metadata = { title: "Workspace · Admin" };
@@ -41,11 +42,19 @@ export default async function AdminWorkspacePage({ params }: { params: Promise<{
             <span className="font-mono text-xs">{w.id}</span>
           </>
         }
-        actions={why.map((x) => (
-          <Badge key={x.text} tone={x.tone}>
-            {x.text}
-          </Badge>
-        ))}
+        actions={
+          <>
+            {w.suspendedAt ? (
+              <Badge tone="danger">Suspended{w.suspendedReason ? `: ${w.suspendedReason}` : ""}</Badge>
+            ) : null}
+            {why.map((x) => (
+              <Badge key={x.text} tone={x.tone}>
+                {x.text}
+              </Badge>
+            ))}
+            <SuspendControl workspaceId={w.id} suspended={!!w.suspendedAt} />
+          </>
+        }
       />
       <div className="grid gap-3 lg:grid-cols-3">
         <Card>
@@ -180,8 +189,16 @@ export default async function AdminWorkspacePage({ params }: { params: Promise<{
                     {p.websiteUrl.replace(/^https?:\/\//, "")}
                   </td>
                   <td className="px-5 py-3">
-                    {p.siteVerifiedHost && p.siteVerifiedHost === siteHost(p.websiteUrl) ? (
-                      <Badge tone="success">Verified</Badge>
+                    {p.hiddenAt ? (
+                      <span className="flex items-center gap-2">
+                        <Badge tone="danger">Hidden</Badge>
+                        <HideButton programId={p.id} hidden />
+                      </span>
+                    ) : p.siteVerifiedHost && p.siteVerifiedHost === siteHost(p.websiteUrl) ? (
+                      <span className="flex items-center gap-2">
+                        <Badge tone="success">Verified</Badge>
+                        <HideButton programId={p.id} hidden={false} />
+                      </span>
                     ) : (
                       <span className="flex items-center gap-2">
                         <Badge tone="warning">Not verified</Badge>

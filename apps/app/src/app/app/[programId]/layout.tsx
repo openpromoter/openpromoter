@@ -82,7 +82,12 @@ export default async function ProgramLayout({
           to keep your plan.
         </p>
       ) : null}
-      {privatePage ? (
+      {ctx.program.hiddenAt ? (
+        <p className="mb-6 rounded-lg border border-border bg-warning-soft px-4 py-3 text-[13px] text-warning">
+          Your program page is closed to the public for now. Write to support@openpromoter.com and we will
+          help.
+        </p>
+      ) : privatePage ? (
         <p className="mb-6 rounded-lg border border-border bg-warning-soft px-4 py-3 text-[13px] text-warning">
           Only your team can see your program page for now.{" "}
           <Link href={`/app/${programId}/settings/branding`} className="font-medium underline">

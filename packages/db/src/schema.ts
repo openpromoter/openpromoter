@@ -117,6 +117,9 @@ export const workspace = pgTable("workspace", {
   billingStatus: text("billing_status"),
   /** When a scheduled cancellation ends the plan. */
   billingCancelAt: ts("billing_cancel_at"),
+  /** Set by the platform admin: the founder app, API keys and public pages are closed. Money tracking carries on. */
+  suspendedAt: ts("suspended_at"),
+  suspendedReason: text("suspended_reason"),
   /** How the paid plan is billed, from the Stripe price: month, or year at 2 months free. */
   billingInterval: text("billing_interval").$type<"month" | "year">(),
   /** Where the business is billed, for India GST: abroad (no GST), in_home (CGST+SGST) or in_other (IGST). */
@@ -400,6 +403,8 @@ export const program = pgTable(
     websiteUrl: text("website_url").notNull(),
     /** The website host the owner proved they control (DNS TXT or a meta tag). Cloud keeps the public pages private until it matches. */
     siteVerifiedHost: text("site_verified_host"),
+    /** Set by the platform admin: the public pages and marketplace listing are closed, whatever the site proof says. */
+    hiddenAt: ts("hidden_at"),
     currency: text("currency").notNull().default("usd"),
     commissionType: text("commission_type").$type<CommissionType>().notNull().default("percent"),
     /** Percent as basis points (3000 = 30%) or fixed amount in minor units. */
