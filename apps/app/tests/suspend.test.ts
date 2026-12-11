@@ -6,6 +6,8 @@ import { AccessError, requireWorkspace, SUSPENDED } from "@/server/access";
 import { authenticate } from "@/server/api";
 import { db } from "@/server/db";
 import { env } from "@/server/env";
+import { applyToProgram } from "@/server/partners";
+import { createProgramFromUrl } from "@/server/setup";
 import { siteVerified } from "@/server/site-verify";
 import { fixture } from "./helpers";
 
@@ -50,5 +52,17 @@ describe("hide and suspend", () => {
 
     await db().update(workspace).set({ suspendedAt: null }).where(eq(workspace.id, f.ws.id));
     await expect(authenticate(req())).resolves.toBeTruthy();
+  });
+
+  it("a hidden program takes no new partners and a held owner can't start a new workspace", async () => {
+    const f = await fixture();
+    await db().update(program).set({ hiddenAt: new Date() }).where(eq(program.id, f.program.id));
+    const [p] = await db().select().from(program).where(eq(program.id, f.program.id));
+    await expect(applyToProgram(p!, { name: "N", email: "n@x.test" })).rejects.toThrow(
+      "closed to new partners",
+    );
+
+    await db().update(workspace).set({ suspendedAt: new Date() }).where(eq(workspace.id, f.ws.id));
+    await expect(createProgramFromUrl(f.user.id, "https://example.com")).rejects.toThrow("on hold");
   });
 });

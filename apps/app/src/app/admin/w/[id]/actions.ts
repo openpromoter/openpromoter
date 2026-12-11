@@ -85,8 +85,8 @@ export async function suspendWorkspaceAction(workspaceId: string, suspend: boole
         workspaceId,
         { type: "user", id: admin.id },
         suspend ? "workspace.suspended_by_admin" : "workspace.resumed_by_admin",
+        // the note stays on the workspace row: the founder can read and export this log
         { type: "workspace", id: workspaceId },
-        suspend ? { reason: note } : undefined,
       );
       revalidatePath(`/admin/w/${workspaceId}`);
       return true;

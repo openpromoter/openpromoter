@@ -104,3 +104,6 @@ export function clientIp(req: Request | { headers: Headers }): string | null {
 
 /** Request header the proxy sets to the resolved client IP, for Better Auth's rate limiter. */
 export const CLIENT_IP_HEADER = "x-op-client-ip";
+
+/** The path the visitor asked for, set on every request by the proxy (a value the client sent is overwritten). */
+export const PATH_HEADER = "x-op-path";

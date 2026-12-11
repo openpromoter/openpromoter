@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { CLIENT_IP_HEADER, clientIp } from "./lib/client-ip";
+import { CLIENT_IP_HEADER, clientIp, PATH_HEADER } from "./lib/client-ip";
 import { subdomainRoot, subdomainSlug } from "./lib/subdomain";
 
 /**
@@ -77,6 +77,8 @@ function forwarded(req: NextRequest): Headers {
   const ip = clientIp(req);
   if (ip) headers.set(CLIENT_IP_HEADER, ip);
   else headers.delete(CLIENT_IP_HEADER);
+  // the path as the visitor asked for it: a hidden program's layout still lets its partners into the portal
+  headers.set(PATH_HEADER, req.nextUrl.pathname);
   return headers;
 }
 

@@ -6,6 +6,7 @@ import { BarChart, DotChart } from "@/components/charts";
 import { PageHeader, Section, Stat } from "@/components/page";
 import { formatMoney } from "@/lib/money";
 import { adminPulse, adminWorkspacesCached, attention, requireAdmin } from "@/server/admin";
+import { providerName } from "@/server/admin-labels";
 
 export const metadata: Metadata = { title: "Admin" };
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader
         title="Overview"
-        description="Every workspace on OpenPromoter Cloud. Read-only: nothing here changes a customer's data."
+        description="Every workspace on OpenPromoter Cloud. Changes happen only on a workspace's own page, and each one goes in its history."
         actions={
           <>
             <span className="text-[13px] text-subtle">
@@ -101,7 +102,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <div>
           <div className="text-muted">Billing tools connected</div>
           <div className="mt-1 text-fg">
-            {pulse.providers.length ? pulse.providers.map((p) => `${p.name} ${p.n}`).join(" · ") : "None yet"}
+            {pulse.providers.length
+              ? pulse.providers.map((p) => `${providerName(p.name)} ${p.n}`).join(" · ")
+              : "None yet"}
           </div>
         </div>
         <div>

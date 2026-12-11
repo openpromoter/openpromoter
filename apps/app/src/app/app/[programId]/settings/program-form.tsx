@@ -1,6 +1,16 @@
 "use client";
 
-import { Button, Card, CardHeader, Field, Input, InputAdornment, Select, Textarea } from "@openpromoter/ui";
+import {
+  Button,
+  Card,
+  CardHeader,
+  Field,
+  Input,
+  InputAdornment,
+  Select,
+  Switch,
+  Textarea,
+} from "@openpromoter/ui";
 import { Plus, Sparkles, Trash2 } from "@openpromoter/ui/icons";
 import { useState } from "react";
 import { SettingsCard } from "@/components/page";
@@ -9,6 +19,7 @@ import {
   deleteGroupAction,
   deletePagePlanAction,
   deleteProductRateAction,
+  onlyListedProductsAction,
   saveGroupAction,
   savePagePlanAction,
   saveProductRateAction,
@@ -566,14 +577,17 @@ export function ProductRatesCard({
   currency,
   rates,
   prices,
+  onlyListed,
 }: {
   programId: string;
   canWrite: boolean;
   currency: string;
   rates: R[];
   prices: { id: string; label: string }[];
+  onlyListed: boolean;
 }) {
   const [adding, setAdding] = useState(false);
+  const { run } = useAction();
   const free = prices.filter((x) => !rates.some((r) => r.id === x.id));
   const row = { programId, canWrite, currency, free };
   return (
@@ -597,6 +611,22 @@ export function ProductRatesCard({
         <p className="border-t border-border px-5 py-3 text-[13px] text-muted">
           Every product earns the program rate.
         </p>
+      ) : null}
+      {rates.length ? (
+        <label className="flex items-center gap-3 border-t border-border px-5 py-3 text-[13px]">
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium text-fg">Pay only on the products listed here</span>
+            <span className="block text-muted">
+              Use this when your billing account also sells other products. Other payments earn nothing.
+            </span>
+          </span>
+          <Switch
+            checked={onlyListed}
+            disabled={!canWrite}
+            onCheckedChange={(v) => run(() => onlyListedProductsAction(programId, v))}
+            aria-label="Pay only on the products listed here"
+          />
+        </label>
       ) : null}
     </Card>
   );

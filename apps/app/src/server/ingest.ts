@@ -472,6 +472,9 @@ async function handlePayment(
     return ["no partner yet; kept for two days"];
   }
   const prog = programs.find((p) => p.id === r.programId)!;
+  // a billing account that also sells other products: only the listed ones earn (and count as this program's revenue)
+  if (prog.onlyListedProducts && prog.productRates.length && !productRateFor(prog.productRates, ev))
+    return ["not one of the program's products; no commission"];
   const [p] = await tx.select().from(partner).where(eq(partner.id, r.partnerId));
   if (!p) return [];
   const group = p.groupId

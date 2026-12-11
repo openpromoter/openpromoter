@@ -1,5 +1,5 @@
 import { billingPrice, member, partnerGroup, program, user, workspace } from "@openpromoter/db";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { createCode, createId, slugify } from "@/lib/id";
 import { programSite, siteHost } from "@/lib/site";
 import { RESERVED_SUBDOMAINS } from "@/lib/subdomain";
@@ -53,6 +53,14 @@ export async function createProgramFromUrl(
       throw new Error(
         "This server only lets its owner create programs. Ask them to invite you to their team.",
       );
+    // someone whose workspace was put on hold doesn't start a fresh one around it
+    const [held] = await db()
+      .select({ id: workspace.id })
+      .from(member)
+      .innerJoin(workspace, eq(workspace.id, member.workspaceId))
+      .where(and(eq(member.userId, userId), eq(member.role, "owner"), isNotNull(workspace.suspendedAt)))
+      .limit(1);
+    if (held) throw new Error("Your workspace is on hold. Write to support@openpromoter.com");
   }
   const site = await fetchSite(programSite(websiteUrl));
   // checked again after redirects: a site that forwards to a big brand is that brand

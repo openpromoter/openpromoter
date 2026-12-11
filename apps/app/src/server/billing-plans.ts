@@ -154,6 +154,8 @@ export async function checkoutUrl(
         }
       : {}),
     client_reference_id: workspaceId,
+    // the partner click rides on the session too, so checkout.session.completed attributes as well as invoices
+    ...(Object.keys(refMeta(referral)).length ? { metadata: refMeta(referral) } : {}),
     // The Stripe account is shared with other DevDiggers products: name this checkout without changing theirs.
     // Receipts and the terms line still show the legal seller, DevDiggers Technologies.
     branding_settings: {

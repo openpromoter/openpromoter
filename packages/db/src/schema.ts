@@ -415,6 +415,8 @@ export const program = pgTable(
     commissionAfterValue: integer("commission_after_value"),
     /** Per-product rates; a payment for a listed price or product earns that rate instead of the tier or program rate. */
     productRates: jsonb("product_rates").$type<ProductRate[]>().notNull().default([]),
+    /** Pay only on payments for a product in productRates; others (another product on the same Stripe account) earn nothing. */
+    onlyListedProducts: boolean("only_listed_products").notNull().default(false),
     /** Up to 4 prices shown on the public program page; empty shows a $100 example. */
     pagePlans: jsonb("page_plans").$type<PagePlan[]>().notNull().default([]),
     cookieDays: integer("cookie_days").notNull().default(60),

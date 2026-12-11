@@ -272,6 +272,30 @@ export async function saveProductRateAction(
   }, "Product rate saved");
 }
 
+/** Pay only on the products listed under Product rates. For a billing account that sells other products too. */
+export async function onlyListedProductsAction(programId: string, on: boolean) {
+  return safe(
+    async () => {
+      const ctx = await actionCtx(programId, "program.write");
+      if (on && !ctx.program.productRates.length) throw new Error("Add a product rate first");
+      await db().update(program).set({ onlyListedProducts: on }).where(eq(program.id, programId));
+      await audit(
+        ctx.program.workspaceId,
+        ctx.actor,
+        "program.only_listed_products",
+        {
+          type: "program",
+          id: programId,
+        },
+        { on },
+      );
+      rv(programId);
+      return true;
+    },
+    on ? "Only listed products earn now" : "Every product earns now",
+  );
+}
+
 export async function deleteProductRateAction(programId: string, id: string) {
   return safe(async () => {
     const ctx = await actionCtx(programId, "program.write");

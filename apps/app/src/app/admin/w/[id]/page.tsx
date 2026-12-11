@@ -6,6 +6,7 @@ import { LedgerLine, PageHeader, Section } from "@/components/page";
 import { formatMoney } from "@/lib/money";
 import { siteHost } from "@/lib/site";
 import { adminWorkspace, attention, BILLING_TONE, billingLabel, requireAdmin, STEPS } from "@/server/admin";
+import { providerName } from "@/server/admin-labels";
 import { programUrl } from "@/server/ref-link";
 import { HideButton, SuspendControl } from "./hold-buttons";
 import { VerifyButton } from "./verify-button";
@@ -151,7 +152,9 @@ export default async function AdminWorkspacePage({ params }: { params: Promise<{
                 )}
                 <span className={w.steps[s.key] ? "text-fg" : "text-muted"}>{s.label}</span>
                 {s.key === "billing" && w.providers.length ? (
-                  <span className="ml-auto text-xs text-subtle capitalize">{w.providers.join(", ")}</span>
+                  <span className="ml-auto text-xs text-subtle">
+                    {w.providers.map(providerName).join(", ")}
+                  </span>
                 ) : null}
               </li>
             ))}
@@ -268,7 +271,7 @@ export default async function AdminWorkspacePage({ params }: { params: Promise<{
                     </Badge>
                   </td>
                   <td className="px-5 py-3 text-muted capitalize">{pt.source}</td>
-                  <td className="px-5 py-3 text-muted">{date(pt.joined)}</td>
+                  <td className="px-5 py-3 whitespace-nowrap text-muted">{date(pt.joined)}</td>
                   <td className="num px-5 py-3 text-right">{formatMoney(pt.revenue, pt.program.currency)}</td>
                   <td className="num px-5 py-3 text-right">{formatMoney(pt.earned, pt.program.currency)}</td>
                 </tr>
@@ -337,7 +340,7 @@ export default async function AdminWorkspacePage({ params }: { params: Promise<{
                     <span className="w-28 shrink-0 text-xs text-subtle">{when(e.createdAt)}</span>
                     <span className="min-w-0 flex-1 truncate font-mono text-xs text-fg">{e.action}</span>
                     <span className="shrink-0 text-xs text-muted capitalize">
-                      {e.actorType.replace("_", " ")}
+                      {e.action.endsWith("_by_admin") ? "Admin" : e.actorType.replace("_", " ")}
                     </span>
                   </li>
                 ))}

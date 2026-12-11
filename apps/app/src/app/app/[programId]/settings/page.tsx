@@ -87,6 +87,7 @@ export default async function ProgramSettings({ params }: { params: Promise<{ pr
           rate: r.type === "percent" ? String(r.value / 100) : (r.value / 100).toFixed(2),
         }))}
         prices={prices.map((x) => ({ id: x.externalId, label: priceLabel(x) }))}
+        onlyListed={p.onlyListedProducts}
       />
       <PagePlansCard
         programId={programId}

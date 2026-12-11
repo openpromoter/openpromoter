@@ -1,22 +1,32 @@
 import { member, program } from "@openpromoter/db";
 import { and, eq } from "drizzle-orm";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { PATH_HEADER } from "@/lib/client-ip";
 import { currentUser } from "@/server/context";
 import { db } from "@/server/db";
 import { siteVerified } from "@/server/site-verify";
 import { BrandScope } from "./brand";
 
-/** Verified, or a teammate previewing the page before it goes public. */
-async function canSee(p: typeof program.$inferSelect) {
-  if (siteVerified(p)) return true;
+/**
+ * Who may see this program's pages: everyone once its website is proven; a teammate previewing it before
+ * then; and, when the admin hid the program, its partners in their portal (the portal asks them to sign in
+ * and shows only their own earnings). Null means not found.
+ */
+async function canSee(p: typeof program.$inferSelect): Promise<"public" | "team" | "partner" | null> {
+  if (siteVerified(p)) return "public";
   const u = await currentUser().catch(() => null);
-  if (!u) return false;
-  const [m] = await db()
-    .select({ id: member.userId })
-    .from(member)
-    .where(and(eq(member.workspaceId, p.workspaceId), eq(member.userId, u.id)));
-  return !!m;
+  if (u) {
+    const [m] = await db()
+      .select({ id: member.userId })
+      .from(member)
+      .where(and(eq(member.workspaceId, p.workspaceId), eq(member.userId, u.id)));
+    if (m) return "team";
+  }
+  const path = (await headers()).get(PATH_HEADER) ?? "";
+  if (p.hiddenAt && /(^|\/)portal(\/|$)/.test(path)) return "partner";
+  return null;
 }
 
 /** The program's own logo as the tab icon, and a link preview with its name: these links get shared in DMs. */
@@ -60,10 +70,16 @@ export default async function ProgramPublicLayout({
   const { slug } = await params;
   const [p] = await db().select().from(program).where(eq(program.slug, slug));
   // on Cloud a program's pages stay private until its owner proves the website is theirs
-  if (!p || !(await canSee(p))) notFound();
+  const who = p ? await canSee(p) : null;
+  if (!p || !who) notFound();
   return (
     <BrandScope color={p.brand.color} className="min-h-dvh bg-canvas">
-      {siteVerified(p) ? null : (
+      {who !== "team" ? null : p.hiddenAt ? (
+        <p className="border-b border-border bg-warning-soft px-4 py-2.5 text-center text-[13px] text-warning">
+          Only your team and your partners can see these pages for now. Write to support@openpromoter.com and
+          we will help.
+        </p>
+      ) : (
         <p className="border-b border-border bg-warning-soft px-4 py-2.5 text-center text-[13px] text-warning">
           Only your team can see this page. It goes public once you verify your website in Settings &gt;
           Portal &amp; domain.

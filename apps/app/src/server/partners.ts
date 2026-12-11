@@ -182,7 +182,11 @@ export async function applyToProgram(
   if (demoOn() && prog.slug === DEMO_SLUG) throw new Error(DEMO_READ_ONLY);
   // on Cloud nobody joins (or gets an invite email for) a program whose website isn't proven yet
   if (!siteVerified(prog))
-    throw new Error("Verify your website first. Settings > Portal & domain shows how.");
+    throw new Error(
+      prog.hiddenAt
+        ? "This program is closed to new partners for now. Write to support@openpromoter.com"
+        : "Verify your website first. Settings > Portal & domain shows how.",
+    );
   const email = input.email.trim().toLowerCase();
   const [existing] = await db()
     .select()
