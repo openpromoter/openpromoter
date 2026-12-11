@@ -407,7 +407,8 @@ export function TiersCard({
               id: g.id,
               name: String(f.get("name")),
               rate: String(f.get("rate")),
-              promoteAt: String(f.get("promoteAt")),
+              // the start tier's field is disabled, and a disabled field isn't submitted
+              promoteAt: String(f.get("promoteAt") ?? ""),
             }),
           "Tier saved",
           () => setAdding(false),
