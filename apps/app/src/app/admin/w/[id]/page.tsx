@@ -4,8 +4,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LedgerLine, PageHeader, Section } from "@/components/page";
 import { formatMoney } from "@/lib/money";
+import { siteHost } from "@/lib/site";
 import { adminWorkspace, attention, BILLING_TONE, billingLabel, requireAdmin, STEPS } from "@/server/admin";
 import { programUrl } from "@/server/ref-link";
+import { VerifyButton } from "./verify-button";
 
 export const metadata: Metadata = { title: "Workspace · Admin" };
 export const dynamic = "force-dynamic";
@@ -21,7 +23,7 @@ const stripe = (path: string) => `https://dashboard.stripe.com/${path}`;
 export default async function AdminWorkspacePage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin(); // the layout checks too, but a page renders alongside it
   const { id } = await params;
-  const { w, members, programs, partners, events } = await adminWorkspace(id);
+  const { w, members, programs, partners, events, mcp } = await adminWorkspace(id);
   const why = attention(w);
   return (
     <>
@@ -61,6 +63,10 @@ export default async function AdminWorkspacePage({ params }: { params: Promise<{
               }
             />
             <LedgerLine label="Monthly price" value={formatMoney(w.mrr, "usd")} />
+            <LedgerLine
+              label="Billed"
+              value={w.interval === "year" ? "Yearly" : w.paying ? "Monthly" : "–"}
+            />
             <LedgerLine label="Billing location" value={w.region ? REGION[w.region] : "Not set"} />
             {w.cancelAt ? <LedgerLine label="Plan ends" value={date(w.cancelAt)} /> : null}
             {w.customerId ? (
@@ -150,6 +156,7 @@ export default async function AdminWorkspacePage({ params }: { params: Promise<{
               <tr className="border-b border-border">
                 <th className="px-5 py-2.5 font-normal">Program</th>
                 <th className="px-5 py-2.5 font-normal">Website</th>
+                <th className="px-5 py-2.5 font-normal">Website proof</th>
                 <th className="px-5 py-2.5 font-normal">Custom domain</th>
                 <th className="px-5 py-2.5 text-right font-normal">Partners</th>
                 <th className="px-5 py-2.5 font-normal">Tracking</th>
@@ -171,6 +178,16 @@ export default async function AdminWorkspacePage({ params }: { params: Promise<{
                   </td>
                   <td className="max-w-56 truncate px-5 py-3 text-muted">
                     {p.websiteUrl.replace(/^https?:\/\//, "")}
+                  </td>
+                  <td className="px-5 py-3">
+                    {p.siteVerifiedHost && p.siteVerifiedHost === siteHost(p.websiteUrl) ? (
+                      <Badge tone="success">Verified</Badge>
+                    ) : (
+                      <span className="flex items-center gap-2">
+                        <Badge tone="warning">Not verified</Badge>
+                        <VerifyButton programId={p.id} />
+                      </span>
+                    )}
                   </td>
                   <td className="px-5 py-3">
                     {p.customDomain ? (
@@ -211,6 +228,7 @@ export default async function AdminWorkspacePage({ params }: { params: Promise<{
                 <th className="px-5 py-2.5 font-normal">Partner</th>
                 {programs.length > 1 ? <th className="px-5 py-2.5 font-normal">Program</th> : null}
                 <th className="px-5 py-2.5 font-normal">Status</th>
+                <th className="px-5 py-2.5 font-normal">Source</th>
                 <th className="px-5 py-2.5 font-normal">Joined</th>
                 <th className="px-5 py-2.5 text-right font-normal">Revenue</th>
                 <th className="px-5 py-2.5 text-right font-normal">Earned</th>
@@ -232,6 +250,7 @@ export default async function AdminWorkspacePage({ params }: { params: Promise<{
                       {pt.status[0]!.toUpperCase() + pt.status.slice(1)}
                     </Badge>
                   </td>
+                  <td className="px-5 py-3 text-muted capitalize">{pt.source}</td>
                   <td className="px-5 py-3 text-muted">{date(pt.joined)}</td>
                   <td className="num px-5 py-3 text-right">{formatMoney(pt.revenue, pt.program.currency)}</td>
                   <td className="num px-5 py-3 text-right">{formatMoney(pt.earned, pt.program.currency)}</td>
@@ -240,6 +259,33 @@ export default async function AdminWorkspacePage({ params }: { params: Promise<{
             </tbody>
           </table>
           {partners.length ? null : <p className="px-5 py-6 text-[13px] text-muted">No partners yet.</p>}
+        </Card>
+      </Section>
+      <Section
+        title="MCP connections"
+        description="Keys made when someone connected Claude, ChatGPT or another app. Revoked in the founder's API settings."
+      >
+        <Card>
+          {mcp.length ? (
+            <ul className="divide-y divide-border">
+              {mcp.map((k) => (
+                <li key={k.id} className="flex items-center gap-3 px-5 py-3 text-[13px]">
+                  <span className="min-w-0 flex-1 truncate font-medium text-fg">{k.name}</span>
+                  <Badge tone={k.revokedAt ? "neutral" : "success"}>
+                    {k.revokedAt ? "Revoked" : "Active"}
+                  </Badge>
+                  <span className="hidden text-xs text-muted sm:block">
+                    {k.scopes.some((x) => x.endsWith("write")) ? "Read and write" : "Read only"}
+                  </span>
+                  <span className="w-32 text-right text-xs text-subtle">
+                    {k.lastUsedAt ? `Used ${date(k.lastUsedAt)}` : "Never used"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-5 py-6 text-[13px] text-muted">No app has connected through MCP.</p>
+          )}
         </Card>
       </Section>
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">

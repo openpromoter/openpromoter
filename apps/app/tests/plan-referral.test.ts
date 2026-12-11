@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { referralFromCookie } from "@/server/billing-plans";
 import { hintsFromStripe } from "@/server/attribution";
+import { referralFromCookie } from "@/server/billing-plans";
 
 const cookie = (v: unknown) => encodeURIComponent(JSON.stringify(v));
 
@@ -13,7 +13,10 @@ describe("partner click on plan checkout", () => {
   });
 
   it("drops anything else, so a crafted cookie can't write into Stripe metadata", () => {
-    expect(referralFromCookie(cookie({ c: "x; drop", v: 5 }))).toEqual({ click: undefined, visitor: undefined });
+    expect(referralFromCookie(cookie({ c: "x; drop", v: 5 }))).toEqual({
+      click: undefined,
+      visitor: undefined,
+    });
     expect(referralFromCookie("not json")).toEqual({});
     expect(referralFromCookie(undefined)).toEqual({});
   });
