@@ -173,7 +173,7 @@ describe("owner emails", () => {
 
     const { partner: joined } = await applyToProgram(
       f.program,
-      { email: `new-${createId("com")}@p.test`, name: "Sam", source: "apply" },
+      { email: `new-${createId("com")}@p.test`, name: "Sam", source: "application" },
       true,
     );
     await drain();
