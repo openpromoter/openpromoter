@@ -165,6 +165,7 @@ export async function rescorePartner(partnerId: string) {
           detail: result.signals.map((s) => s.detail).join(" "),
         },
       });
+      await enqueue("notify.fraud_hold", { partnerId: p.id, held: held.length });
     }
   }
   return result;

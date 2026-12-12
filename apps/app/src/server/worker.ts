@@ -116,7 +116,47 @@ export function registerJobs() {
       .innerJoin(partner, eq(partner.id, commission.partnerId))
       .innerJoin(program, eq(program.id, commission.programId))
       .where(eq(commission.id, String(p.commissionId)));
-    if (!row || row.c.status === "held" || !row.pt.emailCommissions) return;
+    if (!row) return;
+    // the owner hears about each new sale once; a release later only tells the partner
+    // ponytail: one email per sale, add a per-member opt-out when a busy program asks for one
+    if (row.c.kind !== "override" && !p.released) {
+      const held = row.c.status === "held";
+      const money = formatMoney(row.c.amount, row.c.currency);
+      for (const to of await teamEmails(row.prog.workspaceId)) {
+        await sendNotice(
+          to,
+          held
+            ? `Commission held for review: ${row.pt.name}`
+            : `New sale from ${row.pt.name}: ${money} commission`,
+          {
+            brandName: "OpenPromoter",
+            preview: held ? "Check it before it can be paid" : `${row.pt.name} referred a paying customer`,
+            title: held ? `${money} is waiting for your review` : `${row.pt.name} brought in a sale`,
+            paragraphs: [
+              held
+                ? `${row.pt.name} earned ${money} on a sale for ${row.prog.name}, and it is held: ${row.c.heldReason ?? "it needs a look"}. Release it or reverse it from the commissions page.`
+                : `${row.pt.name} earned ${money} on a sale for ${row.prog.name}. It is payable after the ${row.prog.holdDays}-day refund window.`,
+            ],
+            ...(row.c.saleAmount
+              ? {
+                  ledger: {
+                    rows: [
+                      { label: "Customer payment", value: formatMoney(row.c.saleAmount, row.c.currency) },
+                    ],
+                    total: { label: "Commission", value: money },
+                  },
+                }
+              : {}),
+            cta: {
+              label: held ? "Review held commissions" : "View commissions",
+              href: `${env.APP_URL}/app/${row.prog.id}/commissions`,
+            },
+          },
+          { programId: row.prog.id },
+        );
+      }
+    }
+    if (row.c.status === "held" || !row.pt.emailCommissions) return;
     await sendNotice(
       row.pt.email,
       `You earned ${formatMoney(row.c.amount, row.c.currency)} from ${row.prog.name}`,
@@ -252,15 +292,44 @@ export function registerJobs() {
       .innerJoin(program, eq(program.id, partner.programId))
       .where(eq(partner.id, String(p.partnerId)));
     if (!row) return;
+    const joined = row.pt.status === "approved"; // auto-approved: the owner still hears who joined
     for (const to of await teamEmails(row.prog.workspaceId)) {
-      await sendNotice(to, `New partner application: ${row.pt.name}`, {
+      await sendNotice(
+        to,
+        joined ? `New partner: ${row.pt.name}` : `New partner application: ${row.pt.name}`,
+        {
+          brandName: "OpenPromoter",
+          preview: joined ? "Approved automatically by your rules" : "Review a new application",
+          title: joined
+            ? `${row.pt.name} joined the ${row.prog.name} partner program`
+            : `${row.pt.name} wants to promote ${row.prog.name}`,
+          paragraphs: [
+            `${row.pt.email}${row.pt.website ? ` · ${row.pt.website}` : ""}. Risk score ${row.pt.riskScore}/100.`,
+          ],
+          cta: {
+            label: joined ? "View partner" : "Review",
+            href: `${env.APP_URL}/app/${row.prog.id}/partners/${row.pt.id}`,
+          },
+        },
+      );
+    }
+  });
+  defineJob("notify.fraud_hold", async (p) => {
+    const [row] = await db()
+      .select({ pt: partner, prog: program })
+      .from(partner)
+      .innerJoin(program, eq(program.id, partner.programId))
+      .where(eq(partner.id, String(p.partnerId)));
+    if (!row) return;
+    for (const to of await teamEmails(row.prog.workspaceId)) {
+      await sendNotice(to, `${row.pt.name} was flagged for fraud review`, {
         brandName: "OpenPromoter",
-        preview: "Review a new application",
-        title: `${row.pt.name} wants to promote ${row.prog.name}`,
+        preview: "Their commissions are held until you decide",
+        title: `${row.pt.name} needs a look`,
         paragraphs: [
-          `${row.pt.email}${row.pt.website ? ` · ${row.pt.website}` : ""}. Risk score ${row.pt.riskScore}/100.`,
+          `Fraud checks scored ${row.pt.name} at ${row.pt.riskScore}/100 for ${row.prog.name}. ${Number(p.held) || "No"} unpaid commissions are held until you release or reverse them.`,
         ],
-        cta: { label: "Review", href: `${env.APP_URL}/app/${row.prog.id}/partners/${row.pt.id}` },
+        cta: { label: "Review partner", href: `${env.APP_URL}/app/${row.prog.id}/partners/${row.pt.id}` },
       });
     }
   });

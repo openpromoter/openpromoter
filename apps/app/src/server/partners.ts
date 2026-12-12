@@ -300,7 +300,7 @@ export async function applyToProgram(
     data: { id: p!.id, name: p!.name, email: p!.email, recruitedBy: p!.recruitedBy },
   });
   if (decision.approve) await enqueue("notify.partner_approved", { partnerId: p!.id });
-  else await enqueue("notify.new_application", { partnerId: p!.id });
+  await enqueue("notify.new_application", { partnerId: p!.id });
   return { partner: p!, autoApproved: decision.approve, reason: decision.reason };
 }
 

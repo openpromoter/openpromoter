@@ -191,6 +191,8 @@ export async function releaseCommissions(programId: string, ids: string[], actor
     "release",
   );
   await confirmSales(rows);
+  // the partner was never told about a held commission, so tell them now
+  for (const r of rows) await enqueue("notify.commission", { commissionId: r.id, released: true });
   if (rows[0])
     await audit(
       rows[0].workspaceId,

@@ -10,6 +10,7 @@ import { SYSTEM } from "@/server/audit";
 import { db } from "@/server/db";
 import { envelope, programSender, senderName } from "@/server/email";
 import { enqueue, runDueJobs } from "@/server/jobs";
+import { releaseCommissions } from "@/server/ledger";
 import { applyToProgram, sendMessage } from "@/server/partners";
 import { readToken, unsubscribeToken, unsubscribeUrl } from "@/server/unsubscribe";
 import { registerJobs } from "@/server/worker";
@@ -127,6 +128,59 @@ describe("partner email choices and one-click unsubscribe", () => {
     expect(onMail.map((m) => m.subject).sort()).toEqual(["News", "You earned $30.00 from Acme"]);
     expect(onMail.every((m) => m.programId === f.program.id)).toBe(true);
     expect(await sent(off.email)).toHaveLength(0);
+  });
+});
+
+describe("owner emails", () => {
+  it("the owner hears about each sale, each hold and each new partner; a release tells only the partner", async () => {
+    const f = await fixture({ name: "Acme" });
+    const pt = await addPartner(f.program.id, f.ws.id, {
+      email: `own-${createId("com")}@p.test`,
+      name: "Jane",
+    });
+    const { commission } = await import("@openpromoter/db");
+    const book = async (status: "pending" | "held") => {
+      const id = createId("com");
+      await db()
+        .insert(commission)
+        .values({
+          id,
+          programId: f.program.id,
+          workspaceId: f.ws.id,
+          partnerId: pt.id,
+          kind: "sale",
+          sourceKey: id,
+          amount: 3000,
+          currency: "usd",
+          fxRate: 1,
+          status,
+          ...(status === "held" ? { heldReason: "Signup reported by the browser script" } : {}),
+        });
+      await enqueue("notify.commission", { commissionId: id });
+      return id;
+    };
+    await book("pending");
+    const heldId = await book("held");
+    await drain();
+    const owner = (await sent(f.user.email)).map((m) => m.subject).sort();
+    expect(owner).toEqual(["Commission held for review: Jane", "New sale from Jane: $30.00 commission"]);
+    expect((await sent(pt.email)).map((m) => m.subject)).toEqual(["You earned $30.00 from Acme"]);
+
+    await releaseCommissions(f.program.id, [heldId], SYSTEM);
+    await drain();
+    expect(await sent(pt.email)).toHaveLength(2);
+    expect(await sent(f.user.email)).toHaveLength(2);
+
+    const { partner: joined } = await applyToProgram(
+      f.program,
+      { email: `new-${createId("com")}@p.test`, name: "Sam", source: "apply" },
+      true,
+    );
+    await drain();
+    const subjects = (await sent(f.user.email)).map((m) => m.subject);
+    expect(subjects).toContain(
+      joined.status === "approved" ? "New partner: Sam" : "New partner application: Sam",
+    );
   });
 });
 
