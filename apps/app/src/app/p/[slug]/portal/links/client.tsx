@@ -6,6 +6,7 @@ import { useState } from "react";
 import { CopyButton } from "@/components/copy";
 import { useAction } from "@/components/use-action";
 import { formatNumber } from "@/lib/money";
+import { viaUrl } from "@/lib/via-url";
 import { partnerLinkAction } from "../../portal-actions";
 import { QrDialog } from "../ticket";
 
@@ -21,21 +22,12 @@ type L = {
 
 const path = (u: string) => u.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
-function withParam(site: string, param: string, code: string) {
-  try {
-    const u = new URL(site);
-    u.searchParams.set(param, code);
-    return u.toString();
-  } catch {
-    return `${site}?${param}=${code}`;
-  }
-}
-
 export function PartnerLinks({
   slug,
   website,
   param,
   code,
+  directLinks,
   direct,
   links,
 }: {
@@ -44,45 +36,47 @@ export function PartnerLinks({
   appUrl: string;
   param: string;
   code: string;
+  directLinks: boolean;
   direct: { clicks: number; customers: number };
   links: L[];
 }) {
-  const viaUrl = withParam(website, param, code);
   const { pending, run } = useAction();
   const [qr, setQr] = useState<string | null>(null);
   return (
     <>
-      <Card>
-        <CardHeader
-          title="Create a link"
-          description="Point it at any page on the site. Add a sub-ID to see which channel works best."
-        />
-        <form
-          className="grid gap-4 border-t border-border p-5 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-end"
-          action={(f) =>
-            run(
-              () =>
-                partnerLinkAction(slug, {
-                  destination: String(f.get("destination")),
-                  subId: String(f.get("subId") || "") || undefined,
-                }),
-              "Link created",
-            )
-          }
-        >
-          <Field label="Destination page" htmlFor="ln-dest">
-            <Input id="ln-dest" name="destination" type="url" defaultValue={website} required />
-          </Field>
-          <Field label="Sub-ID" htmlFor="ln-sub">
-            <Input id="ln-sub" name="subId" placeholder="youtube" className="font-mono text-[12.5px]" />
-          </Field>
-          <Button type="submit" variant="primary" loading={pending}>
-            <Plus /> Create link
-          </Button>
-        </form>
-      </Card>
+      {directLinks ? null : (
+        <Card>
+          <CardHeader
+            title="Create a link"
+            description="Point it at any page on the site. Add a sub-ID to see which channel works best."
+          />
+          <form
+            className="grid gap-4 border-t border-border p-5 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-end"
+            action={(f) =>
+              run(
+                () =>
+                  partnerLinkAction(slug, {
+                    destination: String(f.get("destination")),
+                    subId: String(f.get("subId") || "") || undefined,
+                  }),
+                "Link created",
+              )
+            }
+          >
+            <Field label="Destination page" htmlFor="ln-dest">
+              <Input id="ln-dest" name="destination" type="url" defaultValue={website} required />
+            </Field>
+            <Field label="Sub-ID" htmlFor="ln-sub">
+              <Input id="ln-sub" name="subId" placeholder="youtube" className="font-mono text-[12.5px]" />
+            </Field>
+            <Button type="submit" variant="primary" loading={pending}>
+              <Plus /> Create link
+            </Button>
+          </form>
+        </Card>
+      )}
 
-      <Card className="mt-4">
+      <Card className={directLinks ? undefined : "mt-4"}>
         <CardHeader title="Your links" description="Clicks and paying customers for each link you share." />
         <ul className="divide-y divide-border border-t border-border">
           <li className="hidden h-9 items-center gap-4 bg-surface-2 px-5 sm:flex" aria-hidden>
@@ -92,7 +86,7 @@ export function PartnerLinks({
             <span className="w-[60px]" />
           </li>
           <LinkRow
-            url={viaUrl}
+            url={viaUrl(website, param, code)}
             note="Any page on the site with your code. Coupon code sales count here too."
             clicks={direct.clicks}
             customers={direct.customers}

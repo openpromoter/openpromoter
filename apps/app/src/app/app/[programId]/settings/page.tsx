@@ -52,6 +52,7 @@ export default async function ProgramSettings({ params }: { params: Promise<{ pr
           cookieDays: String(p.cookieDays),
           attributionModel: p.attributionModel,
           referralParam: p.referralParam,
+          directLinks: p.directLinks ? "on" : "off",
           holdDays: String(p.holdDays),
           minPayout: (p.minPayout / 100).toFixed(2),
           payoutSchedule: p.payoutSchedule,

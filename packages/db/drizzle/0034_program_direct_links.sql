@@ -1,0 +1,1 @@
+ALTER TABLE "program" ADD COLUMN "direct_links" boolean DEFAULT false NOT NULL;

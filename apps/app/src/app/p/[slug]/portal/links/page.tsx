@@ -45,16 +45,20 @@ export default async function PortalLinks({ params }: { params: Promise<{ slug: 
         appUrl={env.APP_URL}
         param={p.referralParam}
         code={pt.code}
+        directLinks={p.directLinks}
         direct={{ clicks: direct?.clicks ?? 0, customers: direct?.customers ?? 0 }}
-        links={links.map(({ l, clicks, customers }) => ({
-          id: l.id,
-          url: linkUrl(p, l.key),
-          destination: l.destination,
-          subId: l.subId,
-          label: l.label,
-          clicks,
-          customers,
-        }))}
+        // with direct links on, a short link only shows once it has clicks to report
+        links={links
+          .filter((x) => !p.directLinks || x.clicks > 0)
+          .map(({ l, clicks, customers }) => ({
+            id: l.id,
+            url: linkUrl(p, l.key),
+            destination: l.destination,
+            subId: l.subId,
+            label: l.label,
+            clicks,
+            customers,
+          }))}
       />
       {codes.length ? (
         <Card className="mt-4">

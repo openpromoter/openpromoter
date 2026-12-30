@@ -279,6 +279,17 @@ export function ProgramForm({
                 className="font-mono placeholder:font-sans"
               />
             </Field>
+            <Field
+              label="Partner links"
+              htmlFor="directLinks"
+              hint="The link partners copy from their portal, content kit and approval email."
+              className="sm:col-span-3"
+            >
+              <Select id="directLinks" name="directLinks" defaultValue={p.directLinks}>
+                <option value="off">Short link on your program address</option>
+                <option value="on">Your website with their code</option>
+              </Select>
+            </Field>
           </div>
         </SettingsCard>
         <SettingsCard title="Payouts" description="When commissions become payable and how often.">

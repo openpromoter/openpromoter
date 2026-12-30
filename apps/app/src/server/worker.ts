@@ -29,7 +29,7 @@ import { defineJob, enqueue, pruneJobs, runDueJobs } from "./jobs";
 import { matureCommissions } from "./ledger";
 import { createPayoutBatch, reconcilePayouts } from "./payouts";
 import { pruneRateLimits } from "./ratelimit";
-import { codeUrl, programUrl } from "./ref-link";
+import { partnerUrl, programUrl } from "./ref-link";
 import { importStripe } from "./stripe-service";
 import { unsubscribeUrl } from "./unsubscribe";
 
@@ -252,7 +252,7 @@ export function registerJobs() {
         preview: "Your application was approved",
         title: "Your partner account is ready",
         paragraphs: [
-          `Your partner account for ${row.prog.name} is ready. Your link is ${codeUrl(row.prog, row.pt.code)}.`,
+          `Your partner account for ${row.prog.name} is ready. Your link is ${partnerUrl(row.prog, row.pt.code)}.`,
           "Add a payout method in the portal so we can pay you. Then grab ready-made posts from the content kit.",
         ],
         cta: { label: "Open your portal", href: portal(row.prog) },

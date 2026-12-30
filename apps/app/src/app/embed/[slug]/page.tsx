@@ -6,7 +6,7 @@ import { durationLabel, rateLabel } from "@/lib/program-labels";
 import { db } from "@/server/db";
 import { verifyEmbedToken } from "@/server/embed";
 import { balanceAcross, balances } from "@/server/ledger";
-import { codeUrl, linkUrl, programUrl } from "@/server/ref-link";
+import { partnerUrl, programUrl } from "@/server/ref-link";
 import { BrandScope } from "../../p/[slug]/brand";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +52,7 @@ export default async function EmbedPage({
       .where(eq(referral.partnerId, p.id)),
     balances(prog.id, [p.id]),
   ]);
-  const url = l ? linkUrl(prog, l.key) : codeUrl(prog, p.code);
+  const url = partnerUrl(prog, p.code, l?.key);
   return (
     <BrandScope color={prog.brand.color} className="bg-surface p-4 text-[13px]">
       <p className="text-[14px] leading-5 text-fg">

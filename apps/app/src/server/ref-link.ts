@@ -1,4 +1,5 @@
 import { subdomainOrigin } from "@/lib/subdomain";
+import { viaUrl } from "@/lib/via-url";
 import { env } from "./env";
 
 type LinkProgram = { slug: string; customDomain: string | null; customDomainVerifiedAt: Date | null };
@@ -19,6 +20,13 @@ export const linkUrl = (p: LinkProgram, key: string) => {
 /** A partner's code link (/r/slug/code), served from the custom domain when there is one. */
 export const codeUrl = (p: LinkProgram, code: string) =>
   `${domainOrigin(p) ?? env.APP_URL}/r/${p.slug}/${code}`;
+
+/** The link a partner shares: ?via=code on the founder's site when the program asks for it, else their short link. */
+export const partnerUrl = (
+  p: LinkProgram & { directLinks: boolean; websiteUrl: string; referralParam: string },
+  code: string,
+  key?: string,
+) => (p.directLinks ? viaUrl(p.websiteUrl, p.referralParam, code) : key ? linkUrl(p, key) : codeUrl(p, code));
 
 /** A program page (program, /apply, /portal...): at the root of its verified domain, else /p/slug on the app host. */
 export const programUrl = (p: LinkProgram, path = "") => {

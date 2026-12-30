@@ -6,7 +6,7 @@ import { programCtx } from "@/server/context";
 import { db } from "@/server/db";
 import { baseSale } from "@/server/fx";
 import { balanceAcross, balances } from "@/server/ledger";
-import { codeUrl } from "@/server/ref-link";
+import { partnerUrl } from "@/server/ref-link";
 import { MessagesView } from "./view";
 
 export const metadata: Metadata = { title: "Messages" };
@@ -107,7 +107,7 @@ export default async function MessagesPage({
       country: sel.country,
       status: sel.status === "approved" ? "active" : sel.status,
       joined: sel.createdAt.toLocaleDateString("en-US", { dateStyle: "medium" }),
-      link: codeUrl(prog, sel.code),
+      link: partnerUrl(prog, sel.code),
       money: [
         { label: "Owed", value: m((b) => b.approved) },
         { label: "Pending", value: m((b) => b.pending) },

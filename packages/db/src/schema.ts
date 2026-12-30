@@ -436,6 +436,8 @@ export const program = pgTable(
       .default(sql`ARRAY['stripe','paypal','wise']::text[]`),
     leadCommission: integer("lead_commission").notNull().default(0),
     referralParam: text("referral_param").notNull().default("via"),
+    /** Partners see and share ?via=code on the founder's site instead of a short link on the program's address. */
+    directLinks: boolean("direct_links").notNull().default(false),
     visibility: text("visibility").$type<"public" | "private" | "invite_only">().notNull().default("public"),
     customDomain: text("custom_domain"),
     customDomainVerifiedAt: ts("custom_domain_verified_at"),

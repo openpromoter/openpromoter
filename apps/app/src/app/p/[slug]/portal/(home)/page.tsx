@@ -14,7 +14,7 @@ import { db } from "@/server/db";
 import { balanceAcross, balances, mainBalance, moneyAcross, notImported, otherOwed } from "@/server/ledger";
 import { timeseriesForPartner } from "@/server/partner-stats";
 import { programBase } from "@/server/program-base";
-import { codeUrl, linkUrl } from "@/server/ref-link";
+import { partnerUrl } from "@/server/ref-link";
 import { scheduleLabel } from "../../offer";
 import { PayoutSlip } from "../slip";
 import { LinkTicket } from "../ticket";
@@ -51,7 +51,7 @@ export default async function PortalHome({ params }: { params: Promise<{ slug: s
       .limit(1),
   ]);
   const host = p.websiteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
-  const short = firstLink ? linkUrl(p, firstLink.key) : codeUrl(p, pt.code);
+  const url = partnerUrl(p, pt.code, firstLink?.key);
   const steps = [
     {
       done: !!pt.payoutMethod && (pt.payoutMethod !== "stripe" || pt.stripePayoutsEnabled),
@@ -98,11 +98,11 @@ export default async function PortalHome({ params }: { params: Promise<{ slug: s
         </p>
       ) : null}
       <LinkTicket
-        url={short}
+        url={url}
         code={pt.code}
         note={
           <>
-            Or add{" "}
+            {p.directLinks ? "Add" : "Or add"}{" "}
             <code className="text-muted">
               ?{p.referralParam}={pt.code}
             </code>{" "}
