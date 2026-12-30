@@ -1,5 +1,19 @@
-export function snippets(appUrl: string, slug: string, programId: string, couponId?: string | null) {
-  const script = `<script async src="${appUrl}/op.js" data-program="${slug}"></script>`;
+/** The link parameters op.js reads on every site. Any other one has to be named in the tag's data-param. */
+const READ_PARAMS = ["via", "ref", "fpr", "gspk", "aff"];
+
+/** The attribute a program's script tag needs for its own link parameter, or null when op.js already reads it. */
+export const paramAttribute = (param: string) =>
+  READ_PARAMS.includes(param) ? null : `data-param="${param}"`;
+
+export function snippets(
+  appUrl: string,
+  slug: string,
+  programId: string,
+  param: string,
+  couponId?: string | null,
+) {
+  const attr = paramAttribute(param);
+  const script = `<script async src="${appUrl}/op.js" data-program="${slug}"${attr ? ` ${attr}` : ""}></script>`;
   const coupon = couponId ? `, { coupon: "${couponId}" }` : "";
   const checkout = `// Server: attribute the sale even when cookies are blocked later on.
 import { readReferralCookie, stripeCheckoutParams } from "openpromoter";

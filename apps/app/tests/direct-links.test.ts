@@ -1,6 +1,8 @@
 import { program } from "@openpromoter/db";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { paramAttribute, snippets } from "@/lib/install";
+import { snippet } from "@/lib/snippet";
 import { db } from "@/server/db";
 import { codeUrl, linkUrl, partnerUrl } from "@/server/ref-link";
 import { fixture } from "./helpers";
@@ -27,5 +29,23 @@ describe("the link partners share", () => {
       .where(eq(program.id, p.id))
       .returning();
     expect(partnerUrl(q!, "maya")).toBe("https://acme.test/en?plan=pro&ref=maya");
+  });
+});
+
+describe("the script tag", () => {
+  const tag = (param: string) => snippets("https://app.test", "acme", "prg_1", param);
+
+  it("names a link parameter op.js doesn't read by itself", () => {
+    expect(tag("partner").script).toContain('data-program="acme" data-param="partner"></script>');
+    expect(tag("partner").prompt).toContain('data-param="partner"');
+  });
+
+  it("stays plain for every parameter op.js always reads", () => {
+    const js = snippet("https://app.test");
+    for (const param of ["via", "ref", "fpr", "gspk", "aff"]) {
+      expect(js).toContain(`params.get("${param}")`);
+      expect(paramAttribute(param)).toBeNull();
+      expect(tag(param).script).not.toContain("data-param");
+    }
   });
 });

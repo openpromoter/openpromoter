@@ -15,6 +15,7 @@ import { Plus, Sparkles, Trash2 } from "@openpromoter/ui/icons";
 import { useState } from "react";
 import { SettingsCard } from "@/components/page";
 import { useAction } from "@/components/use-action";
+import { paramAttribute } from "@/lib/install";
 import {
   deleteGroupAction,
   deletePagePlanAction,
@@ -42,6 +43,9 @@ export function ProgramForm({
   const { pending, run } = useAction();
   const [type, setType] = useState(p.commissionType);
   const [duration, setDuration] = useState(p.commissionDuration);
+  const [param, setParam] = useState(p.referralParam ?? "via");
+  const [directLinks, setDirectLinks] = useState(p.directLinks ?? "off");
+  const paramAttr = paramAttribute(param);
   const [dirty, setDirty] = useState(false);
   const why = (k: string) =>
     rationale?.[k] ? (
@@ -271,25 +275,42 @@ export function ProgramForm({
                 <option value="first_click">First click</option>
               </Select>
             </Field>
-            <Field label="Link parameter" htmlFor="referralParam" hint="yourapp.com/?via=code">
+            <Field label="Link parameter" htmlFor="referralParam" hint={`yourapp.com/?${param}=code`}>
               <Input
                 id="referralParam"
                 name="referralParam"
                 defaultValue={p.referralParam}
+                onChange={(e) => setParam(e.target.value)}
                 className="font-mono placeholder:font-sans"
               />
             </Field>
             <Field
               label="Partner links"
               htmlFor="directLinks"
-              hint="The link partners copy from their portal, content kit and approval email."
+              hint={
+                <>
+                  The link partners copy from their portal, content kit and approval email.
+                  {directLinks === "on"
+                    ? ` It only counts clicks on pages with the tracking script.${
+                        p.scriptSeen === "yes" ? "" : " We haven't seen the script on your site yet."
+                      }`
+                    : null}
+                </>
+              }
               className="sm:col-span-3"
             >
-              <Select id="directLinks" name="directLinks" defaultValue={p.directLinks}>
+              <Select id="directLinks" name="directLinks" value={directLinks} onValueChange={setDirectLinks}>
                 <option value="off">Short link on your program address</option>
                 <option value="on">Your website with their code</option>
               </Select>
             </Field>
+            {paramAttr ? (
+              <p className="text-[13px] leading-5 text-warning sm:col-span-3">
+                Your script tag needs <code className="font-mono text-[12px]">{paramAttr}</code> to count{" "}
+                <code className="font-mono text-[12px]">?{param}=</code> links. Save first. Then copy the new
+                tag from Settings &gt; Install to your site.
+              </p>
+            ) : null}
           </div>
         </SettingsCard>
         <SettingsCard title="Payouts" description="When commissions become payable and how often.">
@@ -380,7 +401,15 @@ export function ProgramForm({
           className={`sticky bottom-16 z-10 mt-4 flex items-center justify-end gap-3 rounded-md border border-border bg-surface px-4 py-3 shadow-md md:bottom-4 ${dirty ? "" : "hidden"}`}
         >
           <span className="mr-auto text-[13px] text-muted">Unsaved changes</span>
-          <Button type="reset" variant="ghost" onClick={() => setDirty(false)}>
+          <Button
+            type="reset"
+            variant="ghost"
+            onClick={() => {
+              setDirty(false);
+              setParam(p.referralParam ?? "via");
+              setDirectLinks(p.directLinks ?? "off");
+            }}
+          >
             Discard
           </Button>
           <Button type="submit" variant="primary" loading={pending}>

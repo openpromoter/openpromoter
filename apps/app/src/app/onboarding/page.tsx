@@ -55,6 +55,7 @@ export default async function OnboardingPage({
         env.APP_URL,
         p.slug,
         p.id,
+        p.referralParam,
         p.doubleSided.enabled ? p.doubleSided.stripeCouponId : null,
       ),
       step: Number(sp.step ?? 2),

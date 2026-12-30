@@ -53,6 +53,7 @@ export default async function ProgramSettings({ params }: { params: Promise<{ pr
           attributionModel: p.attributionModel,
           referralParam: p.referralParam,
           directLinks: p.directLinks ? "on" : "off",
+          scriptSeen: p.installVerifiedAt ? "yes" : "no",
           holdDays: String(p.holdDays),
           minPayout: (p.minPayout / 100).toFixed(2),
           payoutSchedule: p.payoutSchedule,

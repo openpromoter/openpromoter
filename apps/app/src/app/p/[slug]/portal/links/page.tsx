@@ -37,7 +37,11 @@ export default async function PortalLinks({ params }: { params: Promise<{ slug: 
     <>
       <PageHeader
         title="Links"
-        description="Every link is tracked on its own. You can see which post, video or channel brings customers."
+        description={
+          p.directLinks
+            ? "Share this link or add your code to any page on the site."
+            : "Every link is tracked on its own. You can see which post, video or channel brings customers."
+        }
       />
       <PartnerLinks
         slug={slug}
@@ -47,9 +51,10 @@ export default async function PortalLinks({ params }: { params: Promise<{ slug: 
         code={pt.code}
         directLinks={p.directLinks}
         direct={{ clicks: direct?.clicks ?? 0, customers: direct?.customers ?? 0 }}
-        // with direct links on, a short link only shows once it has clicks to report
+        // with direct links on, the default short link only shows once it has clicks to report;
+        // links the partner made stay, because they may already be shared
         links={links
-          .filter((x) => !p.directLinks || x.clicks > 0)
+          .filter((x) => !p.directLinks || x.clicks > 0 || x.l.label !== "Default link")
           .map(({ l, clicks, customers }) => ({
             id: l.id,
             url: linkUrl(p, l.key),
